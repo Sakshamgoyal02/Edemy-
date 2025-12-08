@@ -1,5 +1,8 @@
 import { Webhook} from "svix";
 import User from "../models/User.js";
+import Stripe from "stripe";
+import { Purchase } from "../models/Purchase.js";
+import Course from "../models/Course.js";
 
 
 // API controller function to manage clerk user with database
@@ -53,81 +56,70 @@ export const clerkWebhooks = async (req, res) => {
     }
 }
 
+// Controller to handle stripe webhooks]
 
-// import { Webhook } from "svix";
-// import User from "../models/User.js";
+const stripeInstance = new Stripe (process.env.STRIPE_SECTRET_KEY);
 
-// // Clerk requires RAW body. So req.body is a Buffer here.
-// export const clerkWebhooks = async (req, res) => {
-//   try {
-//     const svix_id = req.headers["svix-id"];
-//     const svix_timestamp = req.headers["svix-timestamp"];
-//     const svix_signature = req.headers["svix-signature"];
+export const stripeWebhooks = async (req, res) => {
+     const sig = request.headers['stripe-signature'];
 
-//     if (!svix_id || !svix_timestamp || !svix_signature) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Missing Svix headers",
-//       });
-//     }
+  let event;
 
-//     // raw body is already a Buffer (express.raw was used in router)
-//     const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
+  try {
+    event = Stripe.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+  }
+  catch (err) {
+    response.status(400).send(`Webhook Error: ${err.message}`);
+  }
 
-//     const event = wh.verify(req.body, {
-//       "svix-id": svix_id,
-//       "svix-timestamp": svix_timestamp,
-//       "svix-signature": svix_signature,
-//     });
+    // Handle the event
+  switch (event.type) {
+    case 'payment_intent.succeeded':{
+      const paymentIntent = event.data.object;
+      const paymentIntentId = paymentIntent.id;
 
-//     console.log("Verified event:", event.type);
+      const session = await stripeInstance.checkout.sessions.list({
+        payment_intent: paymentIntentId
+      })
 
-//     const { type, data } = event;
+      const {purchaseId} = session.data[0].metadata;
+      const purchaseData = await Purchase.findById(purchaseId);
+      const userData = await User.findById(purchaseData.userId)
+      const courseData = await Course.findById(purchaseData.courseId.toString());
 
-//     switch (type) {
-//       case "user.created": {
-//         const userData = {
-//           _id: data.id,
-//           email: data.email_addresses?.[0]?.email_address,
-//           name: `${data.first_name} ${data.last_name}`,
-//           imageUrl: data.image_url,
-//         };
+      courseData.enrolledStudents.push(userData);
+      await courseData.save();
 
-//         await User.findOneAndUpdate(
-//           { _id: userData._id },
-//           {$set: userData},
-//           { upsert: true, new: true}
-//         );
+      userData.enrolledCourses.push(courseData);
+      await userData.save();
 
-//         return res.json({ ok: true });
-//       }
+       purchaseData.status = 'completed'
+       await purchaseData.save()
 
-//       case "user.updated": {
-//         const userData = {
-//           email: data.email_addresses?.[0]?.email_address,
-//           name: `${data.first_name} ${data.last_name}`,
-//           imageUrl: data.image_url,
-//         };
+      break;
+    }
 
-//         await User.findByIdAndUpdate(data.id, userData);
-//         return res.json({ ok: true });
-//       }
+    case 'payment_intent.payment_failed':{
+        const paymentIntent = event.data.object;
+      const paymentIntentId = paymentIntent.id;
 
-//       case "user.deleted": {
-//         await User.findByIdAndDelete(data.id);
-//         return res.json({ ok: true });
-//       }
+      const session = await stripeInstance.checkout.sessions.list({
+        payment_intent: paymentIntentId
+      })
 
-//       default:
-//         console.log("Unhandled event:", type);
-//         return res.json({ ok: true });
-//     }
-//   } catch (err) {
-//     console.error("Webhook verify error:", err.message);
-//     return res.status(400).json({
-//       success: false,
-//       message: "Verification failed: " + err.message,
-//     });
-//   }
-// };
+      const {purchaseId} = session.data[0].metadata;
+      const purchaseData = await Purchase.findById(purchaseId);
 
+       purchaseData.status = 'failed'
+       await purchaseData.save();
+      break;
+    }
+    // ... handle other event types
+    default:
+      console.log(`Unhandled event type ${event.type}`);
+  }
+
+  // Return a response to acknowledge receipt of the event
+  response.json({received: true});
+
+}
