@@ -1,13 +1,13 @@
+
 import { Webhook} from "svix";
 import User from "../models/User.js";
 import Stripe from "stripe";
 import { Purchase } from "../models/Purchase.js";
 import Course from "../models/Course.js";
 
-
 // API controller function to manage clerk user with database
 export const clerkWebhooks = async (req, res) => {
-     console.log("Received Webhook:", req.body);
+    //  console.log("Received Webhook:", req.body);
     try {
         const whook = new Webhook (process.env.CLERK_WEBHOOK_SECRET)
 
@@ -18,7 +18,7 @@ export const clerkWebhooks = async (req, res) => {
         })
 
         const{data, type} = req.body;
-          console.log(data, type)
+          // console.log(data, type)
         switch (type) {
             case 'user.created': {
                 const userData = {
@@ -58,15 +58,16 @@ export const clerkWebhooks = async (req, res) => {
 
 // Controller to handle stripe webhooks]
 
-const stripeInstance = new Stripe (process.env.STRIPE_SECTRET_KEY);
+ const stripeInstance = new Stripe (process.env.STRIPE_SECRET_KEY);
+ 
+    export const stripeWebhooks = async (request, response) => {
 
-export const stripeWebhooks = async (req, res) => {
      const sig = request.headers['stripe-signature'];
 
   let event;
 
   try {
-    event = Stripe.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+    event = stripeInstance.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
   }
   catch (err) {
     response.status(400).send(`Webhook Error: ${err.message}`);
@@ -81,20 +82,27 @@ export const stripeWebhooks = async (req, res) => {
       const session = await stripeInstance.checkout.sessions.list({
         payment_intent: paymentIntentId
       })
+          console.log("Session list result:", session.data);
 
       const {purchaseId} = session.data[0].metadata;
       const purchaseData = await Purchase.findById(purchaseId);
       const userData = await User.findById(purchaseData.userId)
       const courseData = await Course.findById(purchaseData.courseId.toString());
+      console.log("purchasedata1:",purchaseData)
 
       courseData.enrolledStudents.push(userData);
-      await courseData.save();
+      await courseData.save()
 
-      userData.enrolledCourses.push(courseData);
-      await userData.save();
+      userData.enrolledCourses.push(courseData._id);
+      await userData.save()
 
+
+      console.log("purchasedata2:", purchaseData)
        purchaseData.status = 'completed'
        await purchaseData.save()
+
+     console.log("purchasedata3:", purchaseData)
+
 
       break;
     }
@@ -123,3 +131,7 @@ export const stripeWebhooks = async (req, res) => {
   response.json({received: true});
 
 }
+
+
+
+
