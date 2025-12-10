@@ -58,80 +58,161 @@ export const clerkWebhooks = async (req, res) => {
 
 // Controller to handle stripe webhooks]
 
- const stripeInstance = new Stripe (process.env.STRIPE_SECRET_KEY);
+//  const stripeInstance = new Stripe (process.env.STRIPE_SECRET_KEY);
  
-    export const stripeWebhooks = async (request, response) => {
+//     export const stripeWebhooks = async (request, response) => {
 
-     const sig = request.headers['stripe-signature'];
+//      const sig = request.headers['stripe-signature'];
 
-  let event;
+//   let event;
 
-  try {
-    event = stripeInstance.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
-  }
-  catch (err) {
-    response.status(400).send(`Webhook Error: ${err.message}`);
-  }
+//   try {
+//     event = stripeInstance.webhooks.constructEvent(request.body, sig, process.env.STRIPE_WEBHOOK_SECRET);
+//   }
+//   catch (err) {
+//     response.status(400).send(`Webhook Error: ${err.message}`);
+//   }
 
-    // Handle the event
-  switch (event.type) {
-    case 'payment_intent.succeeded':{
-      const paymentIntent = event.data.object;
-      const paymentIntentId = paymentIntent.id;
+//     // Handle the event
+//   switch (event.type) {
+//     case 'payment_intent.succeeded':{
+//       const paymentIntent = event.data.object;
+//       const paymentIntentId = paymentIntent.id;
 
-      const session = await stripeInstance.checkout.sessions.list({
-        payment_intent: paymentIntentId
-      })
-          console.log("Session list result:", session.data);
+//       const session = await stripeInstance.checkout.sessions.list({
+//         payment_intent: paymentIntentId
+//       })
+//           console.log("Session list result:", session.data);
 
-      const {purchaseId} = session.data[0].metadata;
-      const purchaseData = await Purchase.findById(purchaseId);
-      const userData = await User.findById(purchaseData.userId)
-      const courseData = await Course.findById(purchaseData.courseId.toString());
-      console.log("purchasedata1:",purchaseData)
+//       const {purchaseId} = session.data[0].metadata;
+//       const purchaseData = await Purchase.findById(purchaseId);
+//       const userData = await User.findById(purchaseData.userId)
+//       const courseData = await Course.findById(purchaseData.courseId.toString());
+//       console.log("purchasedata1:",purchaseData)
 
-      courseData.enrolledStudents.push(userData);
-      await courseData.save()
+//       courseData.enrolledStudents.push(userData);
+//       await courseData.save()
 
-      userData.enrolledCourses.push(courseData._id);
-      await userData.save()
-
-
-      console.log("purchasedata2:", purchaseData)
-       purchaseData.status = 'completed'
-       await purchaseData.save()
-
-     console.log("purchasedata3:", purchaseData)
+//       userData.enrolledCourses.push(courseData._id);
+//       await userData.save()
 
 
-      break;
+//       console.log("purchasedata2:", purchaseData)
+//        purchaseData.status = 'completed'
+//        await purchaseData.save()
+
+//      console.log("purchasedata3:", purchaseData)
+
+
+//       break;
+//     }
+
+//     case 'payment_intent.payment_failed':{
+//         const paymentIntent = event.data.object;
+//       const paymentIntentId = paymentIntent.id;
+
+//       const session = await stripeInstance.checkout.sessions.list({
+//         payment_intent: paymentIntentId
+//       })
+
+//       const {purchaseId} = session.data[0].metadata;
+//       const purchaseData = await Purchase.findById(purchaseId);
+
+//        purchaseData.status = 'failed'
+//        await purchaseData.save();
+//       break;
+//     }
+//     // ... handle other event types
+//     default:
+//       console.log(`Unhandled event type ${event.type}`);
+//   }
+
+//   // Return a response to acknowledge receipt of the event
+//   response.json({received: true});
+
+// }
+
+
+
+
+
+
+
+const stripeInstance = new Stripe(process.env.STRIPE_SECRET_KEY);
+
+export const stripeWebhooks = async (request, response) => {
+    const sig = request.headers['stripe-signature'];
+    let event;
+
+    try {
+        // ✅ FIXED ONE LINE HERE
+        event = stripeInstance.webhooks.constructEvent(
+            request.body,
+            sig,
+            process.env.STRIPE_WEBHOOK_SECRET
+        );
+    } catch (err) {
+        console.error("Stripe Webhook Error:", err.message);
+        return response.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    case 'payment_intent.payment_failed':{
-        const paymentIntent = event.data.object;
-      const paymentIntentId = paymentIntent.id;
+    switch (event.type) {
 
-      const session = await stripeInstance.checkout.sessions.list({
-        payment_intent: paymentIntentId
-      })
+        case 'payment_intent.succeeded': {
+            const paymentIntent = event.data.object;
+            const paymentIntentId = paymentIntent.id;
 
-      const {purchaseId} = session.data[0].metadata;
-      const purchaseData = await Purchase.findById(purchaseId);
+            const session = await stripeInstance.checkout.sessions.list({
+                payment_intent: paymentIntentId
+            });
 
-       purchaseData.status = 'failed'
-       await purchaseData.save();
-      break;
+            console.log("Session list result:", session.data);
+
+            const { purchaseId } = session.data[0].metadata;
+
+            const purchaseData = await Purchase.findById(purchaseId);
+            const userData = await User.findById(purchaseData.userId);
+            const courseData = await Course.findById(purchaseData.courseId.toString());
+
+            console.log("purchasedata1:", purchaseData);
+
+            // push correct data
+            courseData.enrolledStudents.push(userData._id);
+            await courseData.save();
+
+            userData.enrolledCourses.push(courseData._id);
+            await userData.save();
+
+            purchaseData.status = 'completed';
+            await purchaseData.save();
+
+            console.log("purchasedata2:", purchaseData);
+            break;
+        }
+
+        case 'payment_intent.payment_failed': {
+            const paymentIntent = event.data.object;
+            const paymentIntentId = paymentIntent.id;
+
+            const session = await stripeInstance.checkout.sessions.list({
+                payment_intent: paymentIntentId
+            });
+
+            const { purchaseId } = session.data[0].metadata;
+            const purchaseData = await Purchase.findById(purchaseId);
+
+            purchaseData.status = 'failed';
+            await purchaseData.save();
+
+            break;
+        }
+
+        default:
+            console.log(`Unhandled event type ${event.type}`);
     }
-    // ... handle other event types
-    default:
-      console.log(`Unhandled event type ${event.type}`);
-  }
 
-  // Return a response to acknowledge receipt of the event
-  response.json({received: true});
-
-}
-
+    response.json({ received: true });
+};
 
 
 
