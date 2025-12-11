@@ -85,8 +85,6 @@ export const stripeWebhooks = async (request, response) => {
                 payment_intent: paymentIntentId
             });
 
-            console.log("Session list result:", session.data);
-
             const { purchaseId } = session.data[0].metadata;
 
             const purchaseData = await Purchase.findById(purchaseId);
@@ -125,10 +123,8 @@ export const stripeWebhooks = async (request, response) => {
         default:
             console.log(`Unhandled event type ${event.type}`);
     }
-
     response.json({ received: true });
 };
-
 
 
 
