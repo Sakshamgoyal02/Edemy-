@@ -11,14 +11,13 @@ export const getUserData = async (req, res) => {
         const user = await User.findById(userId);
 
         if (!user) {
-            res.status(400).json({ success: false, message: 'User Not Found' })
+          return  res.status(400).json({ success: false, message: 'User Not Found' })
         }
 
-        res.status(200).json({ success: true, user });
+        return res.status(200).json({ success: true, user });
 
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });
-
     }
 }
 

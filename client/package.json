@@ -12,12 +12,14 @@
   "dependencies": {
     "@clerk/clerk-react": "^5.55.0",
     "@tailwindcss/vite": "^4.1.17",
+    "axios": "^1.7.9",
     "humanize-duration": "^3.33.1",
     "quill": "^2.0.3",
     "rc-progress": "^4.0.0",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "react-router-dom": "^7.9.5",
+    "react-toastify": "^11.0.3",
     "react-youtube": "^9.0.0",
     "uniqid": "^5.4.0"
   },

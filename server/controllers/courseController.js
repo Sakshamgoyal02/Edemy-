@@ -25,7 +25,7 @@ export const getCourseId = async (req, res) => {
             }
         })
     })
-        res.status(200).json({seccess:true, courseData})
+        res.status(200).json({success:true, courseData})
     } catch (error) {
         res.status(500).json({success:false, message:error.message})
     }

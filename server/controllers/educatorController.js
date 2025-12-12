@@ -116,7 +116,7 @@ export const updateRoleToEducator = async (req, res) => {
         purchaseDate: purchase.createdAt
      }));
         
-     res.status(200).json({success:true, enrolledStudents});
+     res.status(200).json({suaccess:true, enrolledStudents});
 
     } catch (error) {
         res.status(500).json({success:false, message:error.message});

@@ -6,26 +6,36 @@ import { assets } from '../../assets/assets';
 import humanizeDuration from 'humanize-duration';
 import Footer from '../../components/student/Footer';
 import YouTube from 'react-youtube';
+import axios from 'axios';
+import { toast } from 'react-toastify';
 
 const CourseDetails = () => {
   const {id} = useParams();
 
-  const {allCourses, calculateRating, calculateCourseDuration, calculateChapterTime, calculateNoOfLectures, currency}= useContext(AppContext);
+  const {allCourses, calculateRating, calculateCourseDuration, calculateChapterTime, calculateNoOfLectures, currency, backendUrl, userData}= useContext(AppContext);
 
   const [courseData, setCourseData] = useState(null);
   const [openSections, setOpenSections] = useState({});
   const [isAlreadyEnrolled, setIsAlreadyEnrolled] = useState(false);
   const [playerData, setPlayerData] = useState(null);
      
-   
+  //  Function to fetch course data for a particular course
   const fetchCourseData = async () => {
-    const findCourse =  allCourses.find(course => course._id === id);
-    setCourseData(findCourse);
+    try {
+      const {data} = await axios.get(backendUrl + '/api/course' + id)
+    if(data.success){
+      setCourseData(data.courseData)
+    }else{
+      toast.error(data.message)
+    }
+    } catch (error) {
+      toast.error(error.message)
+    }
   }
 
   useEffect(()=>{
    fetchCourseData()
-  }, [allCourses])
+  }, [])
 
   const toggleSection = (index) => {
     setOpenSections((prev)=>(
