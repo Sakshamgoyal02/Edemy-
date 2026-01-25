@@ -65,7 +65,7 @@ export const AppContextProvider = (props) => {
             const {data} = await axios.get(backendUrl + '/api/user/enrolled-courses', {headers: {Authorization: `Bearer ${token}`}})
 
             if(data.success){
-                setUserData(data.enrolledCourses.reverse())
+                setEnrolledCourses(data.enrolledCourses.reverse())
             }else{
                 toast.error(data.message)
             }

@@ -2,6 +2,7 @@ import {clerkClient,} from '@clerk/express'
 import Course from '../models/Course.js';
 import {v2 as cloudinary} from 'cloudinary'
 import { Purchase } from '../models/Purchase.js';
+import User from '../models/User.js'
 
 
 export const updateRoleToEducator = async (req, res) => {
@@ -42,9 +43,7 @@ export const updateRoleToEducator = async (req, res) => {
         
     } catch (error) {
         res.status(500).json({success:false, message:error.message})
-
     }
-   
 }
 
 //   fetch educator courses
@@ -92,7 +91,7 @@ export const updateRoleToEducator = async (req, res) => {
                 });
             });
           }
-          res.status(200).json({success:true, dashboard: totalCourses, totalEarnings, enrolledStudentsData})
+          res.status(200).json({success:true, dashboardData: {totalCourses, totalEarnings, enrolledStudentsData}})
     } catch (error) {
         res.status(500).json({success:false, message:error.message});
     }
@@ -116,7 +115,7 @@ export const updateRoleToEducator = async (req, res) => {
         purchaseDate: purchase.createdAt
      }));
         
-     res.status(200).json({suaccess:true, enrolledStudents});
+     res.status(200).json({success:true, enrolledStudents});
 
     } catch (error) {
         res.status(500).json({success:false, message:error.message});

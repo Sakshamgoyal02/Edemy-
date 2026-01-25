@@ -10,7 +10,7 @@ const educatorRouter = express.Router();
 educatorRouter.get('/update-role', updateRoleToEducator)
 
 // Route to add course
-educatorRouter.post('/add-course', upload.single('image'), protectEducator, addCourse)
+educatorRouter.post('/add-course', protectEducator, upload.single('image'), addCourse)
 
 // Route to get educator courses
 educatorRouter.get('/courses', protectEducator, getEducatorCourses);

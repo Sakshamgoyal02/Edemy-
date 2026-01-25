@@ -12,7 +12,7 @@ import { toast } from 'react-toastify';
 const CourseDetails = () => {
   const {id} = useParams();
 
-  const {allCourses, calculateRating, calculateCourseDuration, calculateChapterTime, calculateNoOfLectures, currency, backendUrl, userData}= useContext(AppContext);
+  const {allCourses, calculateRating, calculateCourseDuration, calculateChapterTime, calculateNoOfLectures, currency, backendUrl, userData, getToken}= useContext(AppContext);
 
   const [courseData, setCourseData] = useState(null);
   const [openSections, setOpenSections] = useState({});
@@ -22,7 +22,7 @@ const CourseDetails = () => {
   //  Function to fetch course data for a particular course
   const fetchCourseData = async () => {
     try {
-      const {data} = await axios.get(backendUrl + '/api/course' + id)
+      const {data} = await axios.get(backendUrl + '/api/course/' + id)
     if(data.success){
       setCourseData(data.courseData)
     }else{
@@ -33,9 +33,41 @@ const CourseDetails = () => {
     }
   }
 
+  // Function to enroll in a course
+   const enrollCourse = async () => {
+    try {
+      if(!userData){
+        return toast.warn("Please Login First")
+      }
+      if(isAlreadyEnrolled){
+        return toast.warn("Already Enrolled")
+      }
+       
+      const token = await getToken();
+
+      const {data} = await axios.post(backendUrl + '/api/user/purchase', {courseId: courseData._id}, {headers: {Authorization: `Bearer ${token}`}})
+
+      if(data.success){
+        const {session_url} = data
+        window.location.replace(session_url)
+      }else{
+        toast.error(data.message)
+      }
+    } catch (error) {
+       toast.error(error.message)
+    }
+   }
+
   useEffect(()=>{
    fetchCourseData()
   }, [])
+
+  useEffect(()=>{
+    if(userData && courseData){
+     console.log(userData)
+      setIsAlreadyEnrolled(userData.enrolledCourses?.includes(courseData._id) || false)
+    }
+  },[userData, courseData])
 
   const toggleSection = (index) => {
     setOpenSections((prev)=>(
@@ -74,7 +106,7 @@ const CourseDetails = () => {
         <p>{courseData.enrolledStudents.length} {courseData.enrolledStudents.length>1 ? 'students enrolled' : 'student enrolled'}</p>
         </div>
 
-        <p className='txt-sm'>Course by <span className='text-blue-600 '>Educator</span></p>
+        <p className='txt-sm'>Course by <span className='text-blue-600 '>{courseData.educator.name}</span></p>
 
         <div className='pt-8 text-gray-800'>
           <h2 className='text-xl font-semibold'>Course Structure</h2>
@@ -167,11 +199,8 @@ const CourseDetails = () => {
           <p>{calculateNoOfLectures(courseData)} lessons</p>
           </div>
 
-      
-
-
       </div>
-            <button className='md:mt-6 mt-4 w-full py-3 rounded bg-blue-600 text-white font-medium'>{isAlreadyEnrolled ? 'Already Enrolled' : 'Enroll Now'}</button>
+            <button onClick={enrollCourse} className='md:mt-6 mt-4 w-full py-3 rounded bg-blue-600 text-white font-medium'>{isAlreadyEnrolled ? 'Already Enrolled' : 'Enroll Now'}</button>
 
             <div className='pt-6'>
               <p className='md:text-xl text-lg font-medium text-gra-800'>What's in the course?</p>
