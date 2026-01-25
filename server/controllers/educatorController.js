@@ -85,6 +85,7 @@ export const updateRoleToEducator = async (req, res) => {
             }, 'name imageUrl');
 
             students.forEach(student => {
+                if(!student) return;
                 enrolledStudentsData.push({
                     courseTitle: course.courseTitle,
                     student

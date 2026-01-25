@@ -62,7 +62,7 @@ const Navbar = () => {
         { user &&
         <>
           <button onClick={becomeEducator}>{isEducator ? 'Educator Dashboard' : 'Become Educator'}</button>|
-          <Link to ='/my-enrollments'>My Enrollments</Link>t
+          <Link to ='/my-enrollments'>My Enrollments</Link>
           </>} 
         </div>
         
