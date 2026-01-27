@@ -18,7 +18,14 @@ await connectDB()
 await connectCloudinary()
 
 // Middlewares
-app.use(cors());
+app.use(cors({
+  origin: [
+    'http://localhost:5173',
+    'https://edemy-frontend-taupe.vercel.app'
+  ],
+  credentials: true
+}));
+
 
 app.use(clerkMiddleware());
 
