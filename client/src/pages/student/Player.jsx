@@ -157,7 +157,7 @@ const Player = () => {
       <div className='md:mt-10'>
         {playerData ? (
          <div>
-          <YouTube videoId={playerData.lectureUrl.split('/').pop()}
+          <YouTube videoId={playerData.lectureUrl.split('/').pop().split('?')[0]}
           iframeClassName='w-full aspect-video'/>
           <div className='flex justify-between items-center mt-1'>
             <p>{playerData.chapter}.{playerData.lectureNumber} {playerData.lectureTitle}</p>
@@ -165,6 +165,7 @@ const Player = () => {
             <button onClick={()=> markLectureAsCompleted(playerData.lectureId)} className='text-blue-600'>{progressData && progressData.lectureCompleted.includes(playerData.lectureId) ? 'completed' : 'Mark Complete'}</button>
           </div>
          </div>
+         
         ) : <img src={courseData ? courseData.courseThumbnail : ' '} alt="" />
       }
       </div>
